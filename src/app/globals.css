@@ -1,26 +1,207 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+:root,
+[data-theme="calm"],
+[data-theme="pastel"] {
+  --bg-app: #f4f7f5;
+  --bg-surface: #ffffff;
+  --bg-subtle: #e7eeea;
+  --bg-accent-soft: #e2f1e8;
+  --emerald-deep: #0e3b2e;
+  --emerald-mid: #134e3a;
+  --lime-cta: #8ce052;
+  --lime-cta-hover: #7fd446;
+  --lime-cta-text: #0a2920;
+  --text-primary: #10241c;
+  --text-secondary: #43574f;
+  --accent: #0e3b2e;
+  --accent-hover: #134e3a;
+  --accent-contrast: #ffffff;
+  --border-subtle: #d5e0da;
+  --border-strong: #6a8277;
+  --support-bg: #f6f0dc;
+  --support-border: #bfa254;
+  --support-text: #3b2f13;
+  --success-bg: #e1f4e5;
+  --success-border: #2c7a4b;
+  --success-text: #0d3621;
+  --focus-ring: #0e3b2e;
+  --speaking-ring: #2a6f97;
+  --speaking-bg: #e6f2f8;
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.55);
+  --glass-dark-bg: rgba(14, 59, 46, 0.78);
+  --glass-dark-border: rgba(255, 255, 255, 0.24);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+[data-theme="high-contrast"] {
+  --bg-app: #141a17;
+  --bg-surface: #1d2622;
+  --bg-subtle: #28342e;
+  --bg-accent-soft: #243b2f;
+  --emerald-deep: #132820;
+  --emerald-mid: #1a382c;
+  --lime-cta: #a9eb79;
+  --lime-cta-hover: #bef296;
+  --lime-cta-text: #081c15;
+  --text-primary: #f5f7f4;
+  --text-secondary: #cfd9d3;
+  --accent: #a9eb79;
+  --accent-hover: #bef296;
+  --accent-contrast: #081c15;
+  --border-subtle: #4b5d54;
+  --border-strong: #c8d3cc;
+  --support-bg: #352e1a;
+  --support-border: #e4c164;
+  --support-text: #f9ecc6;
+  --success-bg: #1e3a2b;
+  --success-border: #a9eb79;
+  --success-text: #e9f9ef;
+  --focus-ring: #f2cf6d;
+  --speaking-ring: #8dc8ed;
+  --speaking-bg: #1b313f;
+  --glass-bg: #1d2622;
+  --glass-border: #6d8478;
+  --glass-dark-bg: #132820;
+  --glass-dark-border: #82a090;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  font-size: 16.5px;
+  scroll-behavior: smooth;
+}
+
+html[data-font-scale="standard"] {
+  font-size: 16.5px;
+}
+
+html[data-font-scale="large"] {
+  font-size: 19px;
+}
+
+html[data-font-scale="extra-large"] {
+  font-size: 21.5px;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100dvh;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  line-height: 1.55;
+  letter-spacing: 0.008em;
+}
+
+.font-editorial {
+  font-family: var(--font-serif), Georgia, serif;
+}
+
+/* Apple iOS Liquid Glass Depth System */
+.liquid-glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 14px 34px rgba(10, 41, 32, 0.14);
+}
+
+.liquid-glass-emerald {
+  background: var(--glass-dark-bg);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--glass-dark-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 16px 36px rgba(6, 26, 20, 0.28);
+}
+
+/* Simplify glass & gradients in High-Contrast / Low-Stimulation mode */
+[data-theme="high-contrast"] .liquid-glass,
+[data-theme="high-contrast"] .liquid-glass-emerald {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+button,
+[role="button"],
+a,
+input,
+select {
+  transition:
+    background-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+/* Liquid-Flow Splash Animations (Gentle & Breathable) */
+@keyframes liquidOrbFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    border-radius: 48% 52% 62% 38% / 44% 58% 42% 56%;
+  }
+  50% {
+    transform: translate3d(10px, -12px, 0) scale(1.06);
+    border-radius: 58% 42% 48% 52% / 56% 42% 58% 44%;
+  }
+}
+
+@keyframes gentleShimmerFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(-10px);
+    opacity: 0.8;
+  }
+}
+
+.liquid-orb-animate {
+  animation: liquidOrbFloat 7s ease-in-out infinite;
+}
+
+.shimmer-particle {
+  animation: gentleShimmerFloat 4.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+html[data-reduced-motion="true"] {
+  scroll-behavior: auto;
+}
+
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+.speaking-highlight {
+  box-shadow: 0 0 0 3px var(--speaking-ring);
+  background-color: var(--speaking-bg) !important;
 }
