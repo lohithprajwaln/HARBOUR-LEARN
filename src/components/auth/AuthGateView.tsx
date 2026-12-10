@@ -116,13 +116,11 @@ export function AuthGateView({
         </div>
 
         <h1 className="font-editorial text-3xl font-semibold text-[var(--text-primary)] sm:text-4xl">
-          Welcome to Your{" "}
-          <span className="italic text-[var(--accent)]">Personal</span>{" "}
-          Learning Studio
+          Your <span className="italic text-[var(--accent)]">Personal</span>{" "}
+          Studio
         </h1>
-        <p className="mt-2 text-base text-[var(--text-secondary)]">
-          Sign in to access only your private profile, Level 1 &rarr; Level 2
-          progression, and synced daily lessons across every device.
+        <p className="mt-1.5 text-base text-[var(--text-secondary)]">
+          Sign in to open your Level 1 workspace.
         </p>
 
         {!cloudConfigured ? (

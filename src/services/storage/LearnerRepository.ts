@@ -1,5 +1,6 @@
 import {
   EMPTY_STORE_STATE,
+  createEmptyGameStats,
   createInitialPersonalLearner,
 } from "@/data/sampleLearners";
 import { getBankSteps } from "@/services/curriculum/dailyEngine";
@@ -17,6 +18,7 @@ import {
 } from "@/services/curriculum/queueEngine";
 import type {
   AccessibilitySettings,
+  GameId,
   LearnerProfile,
   LearnerStats,
   LearnerStoreState,
@@ -57,6 +59,9 @@ function hydrateLearnerShape(learner: LearnerProfile): LearnerProfile {
     unlockedMilestones: Array.isArray(learner.unlockedMilestones)
       ? learner.unlockedMilestones
       : [],
+    gameStats: learner.gameStats?.games
+      ? learner.gameStats
+      : createEmptyGameStats(),
     dailyStreak: learner.dailyStreak ?? 1,
     focusMinutesToday: learner.focusMinutesToday ?? 0,
     semesterQueue:
@@ -255,6 +260,50 @@ export class LearnerRepository {
             ...learner.semesterQueue,
             completedVideoIds: [...prevIds, videoId],
             updatedAt: new Date().toISOString(),
+          },
+        };
+      }),
+    };
+    await this.saveState(next);
+    return next;
+  }
+
+  async recordGameResult(
+    learnerId: string,
+    gameId: GameId,
+    score: number,
+    starsEarned = 1
+  ): Promise<LearnerStoreState> {
+    const state = await this.loadState();
+    const next: LearnerStoreState = {
+      ...state,
+      learners: state.learners.map((learner) => {
+        if (learner.id !== learnerId) return learner;
+        const currentStats = learner.gameStats ?? createEmptyGameStats();
+        const prevGame = currentStats.games[gameId] ?? {
+          bestScore: 0,
+          completions: 0,
+          stars: 0,
+        };
+        const updatedGame = {
+          bestScore: Math.max(prevGame.bestScore, score),
+          completions: prevGame.completions + 1,
+          stars: prevGame.stars + starsEarned,
+        };
+        const updatedGames = {
+          ...currentStats.games,
+          [gameId]: updatedGame,
+        };
+        const totalStars = Object.values(updatedGames).reduce(
+          (sum, g) => sum + g.stars,
+          0
+        );
+        return {
+          ...learner,
+          focusMinutesToday: learner.focusMinutesToday + 2,
+          gameStats: {
+            totalStars,
+            games: updatedGames,
           },
         };
       }),

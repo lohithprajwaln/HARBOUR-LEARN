@@ -1,6 +1,7 @@
+import { createEmptyGameStats } from "@/data/sampleLearners";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { buildSemesterQueue } from "@/services/curriculum/queueEngine";
-import type { LearnerProfile, LearnerStoreState, ModuleId } from "@/types";
+import type { GameId, LearnerProfile, LearnerStoreState, ModuleId } from "@/types";
 import { LocalStorageAdapter } from "./LocalStorageAdapter";
 import type { StorageAdapter } from "./StorageAdapter";
 
@@ -43,6 +44,7 @@ export class SupabaseStorageAdapter implements StorageAdapter {
         { data: queueRow },
         { data: completedRows },
         { data: watchedRows },
+        { data: gameRows },
         { data: sessions },
       ] = await Promise.all([
         supabase
@@ -59,11 +61,31 @@ export class SupabaseStorageAdapter implements StorageAdapter {
           .select("video_id")
           .eq("user_id", user.id),
         supabase
+          .from("game_progress")
+          .select("*")
+          .eq("user_id", user.id),
+        supabase
           .from("session_logs")
           .select("*")
           .eq("user_id", user.id)
           .order("completed_at", { ascending: false }),
       ]);
+
+      const gameStats = createEmptyGameStats();
+      for (const row of gameRows ?? []) {
+        const gId = String(row.game_id) as GameId;
+        if (gameStats.games[gId]) {
+          gameStats.games[gId] = {
+            bestScore: Number(row.best_score ?? 0),
+            completions: Number(row.completions ?? 0),
+            stars: Number(row.stars ?? 0),
+          };
+        }
+      }
+      gameStats.totalStars = Object.values(gameStats.games).reduce(
+        (sum, g) => sum + g.stars,
+        0
+      );
 
       const completedIds = (completedRows ?? []).map(
         (row) =>
@@ -136,6 +158,7 @@ export class SupabaseStorageAdapter implements StorageAdapter {
               currentSemester
             ),
         unlockedMilestones: [],
+        gameStats,
         dailyStreak: Number(profile.daily_streak ?? 1),
         focusMinutesToday: 0,
         sessions: (sessions ?? []).map((row) => ({
@@ -272,6 +295,25 @@ export class SupabaseStorageAdapter implements StorageAdapter {
             is_routine: s.isRoutine,
           }))
         );
+      }
+
+      if (learner.gameStats?.games) {
+        const gameEntries = (
+          Object.entries(learner.gameStats.games) as [
+            GameId,
+            { bestScore: number; completions: number; stars: number }
+          ][]
+        ).map(([gameId, entry]) => ({
+          user_id: user.id,
+          game_id: gameId,
+          best_score: entry.bestScore,
+          completions: entry.completions,
+          stars: entry.stars,
+          updated_at: new Date().toISOString(),
+        }));
+        await supabase
+          .from("game_progress")
+          .upsert(gameEntries, { onConflict: "user_id,game_id" });
       }
     } catch {
       // Local user-scoped mirror remains intact if offline

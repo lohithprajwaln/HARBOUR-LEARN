@@ -10,6 +10,7 @@ import {
 } from "@/services/storage";
 import type {
   AccessibilitySettings,
+  GameId,
   LearnerProfile,
   LearnerStoreState,
   LevelUpEvent,
@@ -186,6 +187,24 @@ export function useLearnerStore(adapter?: StorageAdapter) {
     [repository]
   );
 
+  const recordGameResult = useCallback(
+    async (
+      learnerId: string,
+      gameId: GameId,
+      score: number,
+      starsEarned = 1
+    ) => {
+      const next = await repository.recordGameResult(
+        learnerId,
+        gameId,
+        score,
+        starsEarned
+      );
+      setState(next);
+    },
+    [repository]
+  );
+
   const toggleVideoModeration = useCallback(
     async (learnerId: string, videoId: string, action: "pin" | "hide") => {
       const next = await repository.toggleVideoModeration(
@@ -289,6 +308,7 @@ export function useLearnerStore(adapter?: StorageAdapter) {
     updateEnabledModules,
     recordCompletedQuestion,
     recordCompletedVideo,
+    recordGameResult,
     toggleVideoModeration,
     saveInProgressQueueStep,
     recordSession,

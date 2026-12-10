@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { BookOpenCheck, Home, Users, Video } from "lucide-react";
+import { BookOpenCheck, Gamepad2, Home, User, Video } from "lucide-react";
 import type { AppView } from "./TopNavBar";
 
 interface MobileGlassDockProps {
@@ -20,16 +20,17 @@ export function MobileGlassDock({
   }[] = [
     { id: "home", label: "Home", icon: Home },
     { id: "learn", label: "Learn", icon: BookOpenCheck },
+    { id: "games", label: "Games", icon: Gamepad2 },
     { id: "videos", label: "Videos", icon: Video },
-    { id: "profiles", label: "Profile", icon: Users },
+    { id: "profiles", label: "Profile", icon: User },
   ];
 
   return (
     <nav
       aria-label="Mobile navigation dock"
-      className="liquid-glass fixed inset-x-4 bottom-3 z-40 rounded-3xl px-2 py-2 md:hidden mb-[env(safe-area-inset-bottom)]"
+      className="liquid-glass fixed left-3 right-3 bottom-3 z-40 mx-auto max-w-md box-border rounded-3xl px-1.5 py-1.5 md:hidden mb-[env(safe-area-inset-bottom)]"
     >
-      <div className="grid grid-cols-4 gap-1.5">
+      <div className="grid w-full grid-cols-5 gap-1">
         {items.map((item) => {
           const Icon = item.icon;
           const isCurrent = currentView === item.id;
@@ -39,14 +40,14 @@ export function MobileGlassDock({
               type="button"
               onClick={() => onNavigate(item.id)}
               aria-current={isCurrent ? "page" : undefined}
-              className={`flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-1.5 text-xs font-bold cursor-pointer ${
+              className={`flex min-h-[54px] w-full flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1 text-[11px] font-bold cursor-pointer ${
                 isCurrent
                   ? "bg-[var(--emerald-deep)] text-white"
                   : "text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]/70"
               }`}
             >
               <Icon className="h-5 w-5" aria-hidden={true} />
-              <span>{item.label}</span>
+              <span className="truncate max-w-full">{item.label}</span>
             </button>
           );
         })}

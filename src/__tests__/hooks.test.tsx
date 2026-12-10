@@ -5,6 +5,7 @@ import { ROUTINES_MODULE } from "@/data/modules/routines";
 import {
   matchSpokenOption,
   parseVoiceCommand,
+  selectVoiceForGender,
   useLearningSession,
   useSpeechToText,
   useTextToSpeech,
@@ -76,7 +77,7 @@ describe("useTextToSpeech", () => {
 
     expect(result.current.isSpeaking).toBe(true);
     expect(result.current.activeSpokenId).toBe("prompt-1");
-    expect(result.current.statusNote).toContain("unavailable");
+    expect(result.current.statusNote).toContain("Visual reading mode");
 
     act(() => {
       vi.advanceTimersByTime(2500);
@@ -90,6 +91,30 @@ describe("useTextToSpeech", () => {
       configurable: true,
     });
     vi.useRealTimers();
+  });
+
+  it("selects distinct male and female voices and shifts pitch/rate on single-voice devices", () => {
+    const mockFemale = {
+      name: "Google UK English Female",
+      lang: "en-GB",
+    } as SpeechSynthesisVoice;
+    const mockMale = {
+      name: "Google UK English Male",
+      lang: "en-GB",
+    } as SpeechSynthesisVoice;
+
+    const femaleRes = selectVoiceForGender([mockFemale, mockMale], "female");
+    const maleRes = selectVoiceForGender([mockFemale, mockMale], "male");
+
+    expect(femaleRes.voice?.name).toBe("Google UK English Female");
+    expect(maleRes.voice?.name).toBe("Google UK English Male");
+    expect(femaleRes.pitch).toBeGreaterThan(maleRes.pitch);
+
+    // Single female voice device -> male falls back to pitch 0.72, rate 0.88
+    const singleMaleFallback = selectVoiceForGender([mockFemale], "male");
+    expect(singleMaleFallback.voice?.name).toBe("Google UK English Female");
+    expect(singleMaleFallback.pitch).toBe(0.72);
+    expect(singleMaleFallback.rate).toBe(0.88);
   });
 });
 

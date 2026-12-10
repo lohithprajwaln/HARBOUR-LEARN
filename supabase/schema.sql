@@ -70,6 +70,17 @@ create table if not exists public.watched_videos (
   unique (user_id, video_id)
 );
 
+create table if not exists public.game_progress (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  game_id text not null,
+  best_score integer not null default 0,
+  completions integer not null default 0,
+  stars integer not null default 0,
+  updated_at timestamptz not null default now(),
+  unique (user_id, game_id)
+);
+
 create table if not exists public.session_logs (
   id text primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -111,6 +122,7 @@ grant select, insert, update, delete on public.profiles to authenticated;
 grant select, insert, update, delete on public.semester_queue to authenticated;
 grant select, insert, update, delete on public.completed_questions to authenticated;
 grant select, insert, update, delete on public.watched_videos to authenticated;
+grant select, insert, update, delete on public.game_progress to authenticated;
 grant select, insert, update, delete on public.session_logs to authenticated;
 grant select on public.daily_topic_videos to anon, authenticated;
 grant insert, update on public.daily_topic_videos to authenticated;
@@ -121,6 +133,7 @@ alter table public.profiles enable row level security;
 alter table public.semester_queue enable row level security;
 alter table public.completed_questions enable row level security;
 alter table public.watched_videos enable row level security;
+alter table public.game_progress enable row level security;
 alter table public.session_logs enable row level security;
 alter table public.daily_topic_videos enable row level security;
 alter table public.blocked_video_ids enable row level security;
@@ -147,6 +160,12 @@ create policy "Users manage own completed questions"
 drop policy if exists "Users manage own watched videos" on public.watched_videos;
 create policy "Users manage own watched videos"
   on public.watched_videos for all
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "Users manage own game progress" on public.game_progress;
+create policy "Users manage own game progress"
+  on public.game_progress for all
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 

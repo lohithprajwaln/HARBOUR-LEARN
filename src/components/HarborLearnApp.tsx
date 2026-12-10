@@ -6,6 +6,7 @@ import { AuthGateView } from "@/components/auth/AuthGateView";
 import { CloudSyncModal } from "@/components/auth/CloudSyncModal";
 import { EducatorDashboard } from "@/components/educator/EducatorDashboard";
 import { EducatorGateModal } from "@/components/educator/EducatorGateModal";
+import { GamesHub } from "@/components/games/GamesHub";
 import { MobileGlassDock } from "@/components/layout/MobileGlassDock";
 import { TopNavBar, type AppView } from "@/components/layout/TopNavBar";
 import { ActivityWorkspace } from "@/components/learning/ActivityWorkspace";
@@ -47,6 +48,7 @@ export function HarborLearnApp({ skipSplash = false }: HarborLearnAppProps) {
     updateEnabledModules,
     recordCompletedQuestion,
     recordCompletedVideo,
+    recordGameResult,
     toggleVideoModeration,
     saveInProgressQueueStep,
     recordSession,
@@ -62,7 +64,8 @@ export function HarborLearnApp({ skipSplash = false }: HarborLearnAppProps) {
 
   const tts = useTextToSpeech(
     effectiveSettings.speechRate,
-    effectiveSettings.speechPitch
+    effectiveSettings.speechPitch,
+    effectiveSettings.activeVoiceGender ?? "female"
   );
 
   const [showSplash, setShowSplash] = useState(!skipSplash);
@@ -173,22 +176,29 @@ export function HarborLearnApp({ skipSplash = false }: HarborLearnAppProps) {
       setHelpSignal((c) => c + 1);
       return;
     }
+    if (currentView === "games") {
+      tts.speak("Pick a calm game below.", {
+        rate: effectiveSettings.speechRate,
+        pitch: effectiveSettings.speechPitch,
+        gender: effectiveSettings.activeVoiceGender,
+      });
+      return;
+    }
     if (currentView === "videos" && activeVideoTopic) {
-      tts.speak(
-        `Study Lessons for ${activeVideoTopic.title}. Tap Watch Today's Lesson, then tap Ready to Practice.`,
-        {
-          rate: effectiveSettings.speechRate,
-          pitch: effectiveSettings.speechPitch,
-        }
-      );
+      tts.speak(`Watch ${activeVideoTopic.title}, then tap Ready to Practice.`, {
+        rate: effectiveSettings.speechRate,
+        pitch: effectiveSettings.speechPitch,
+        gender: effectiveSettings.activeVoiceGender,
+      });
       return;
     }
     tts.speak(
-      `Welcome, ${activeLearner.name}. You are on Level ${activeLearner.currentLevel}, ${activeLearner.academicSemester}.`,
+      `Hi ${activeLearner.name}. Tap Start Practice.`,
       {
         id: "hero-greeting",
         rate: effectiveSettings.speechRate,
         pitch: effectiveSettings.speechPitch,
+        gender: effectiveSettings.activeVoiceGender,
       }
     );
   }, [
@@ -196,22 +206,25 @@ export function HarborLearnApp({ skipSplash = false }: HarborLearnAppProps) {
     activeLesson,
     activeVideoTopic,
     currentView,
+    effectiveSettings.activeVoiceGender,
     effectiveSettings.speechPitch,
     effectiveSettings.speechRate,
     tts,
   ]);
 
-  const handleReadInGuideVoice = useCallback(
+  const handleTestGuideVoice = useCallback(
     (guide: SupportGuide) => {
       if (!activeLearner) return;
       void updateSettings(activeLearner.id, {
         activeGuideId: guide.id,
+        activeVoiceGender: guide.voiceGender,
         speechRate: guide.voiceRate,
         speechPitch: guide.voicePitch,
       });
       tts.speak(guide.sampleGreeting, {
         rate: guide.voiceRate,
         pitch: guide.voicePitch,
+        gender: guide.voiceGender,
       });
     },
     [activeLearner, tts, updateSettings]
@@ -222,6 +235,7 @@ export function HarborLearnApp({ skipSplash = false }: HarborLearnAppProps) {
       if (!activeLearner) return;
       void updateSettings(activeLearner.id, {
         activeGuideId: guide.id,
+        activeVoiceGender: guide.voiceGender,
         speechRate: guide.voiceRate,
         speechPitch: guide.voicePitch,
       });
@@ -239,10 +253,9 @@ export function HarborLearnApp({ skipSplash = false }: HarborLearnAppProps) {
     [activeLearner, recordSession]
   );
 
-  // 1. Animated Liquid-Flow Splash Screen
   if (showSplash) {
     return (
-      <div className="flex min-h-[100dvh] flex-col bg-[var(--bg-app)] text-[var(--text-primary)]">
+      <div className="flex min-h-[100dvh] w-full max-w-full overflow-x-hidden flex-col bg-[var(--bg-app)] text-[var(--text-primary)]">
         <LiquidLoadingScreen
           reducedMotion={effectiveSettings.reducedMotion}
           onFinished={() => setShowSplash(false)}
@@ -251,13 +264,13 @@ export function HarborLearnApp({ skipSplash = false }: HarborLearnAppProps) {
     );
   }
 
-  // 2. Private Per-User Auth Gate when signed out (or local guest prompt when offline)
   const needsAuth =
-    isReady && ((cloudConfigured && !authUser) || (!cloudConfigured && !activeLearner));
+    isReady &&
+    ((cloudConfigured && !authUser) || (!cloudConfigured && !activeLearner));
 
   if (needsAuth) {
     return (
-      <div className="flex min-h-[100dvh] flex-col bg-[var(--bg-app)] text-[var(--text-primary)]">
+      <div className="flex min-h-[100dvh] w-full max-w-full overflow-x-hidden flex-col bg-[var(--bg-app)] text-[var(--text-primary)]">
         <AuthGateView
           onAuthenticated={() => void reloadStore()}
           onLocalGuestStart={(name) => {
@@ -268,10 +281,9 @@ export function HarborLearnApp({ skipSplash = false }: HarborLearnAppProps) {
     );
   }
 
-  // 3. First-time Personal Profile Onboarding (Level 1 • 2026 — Semester 1)
   if (isReady && !activeLearner) {
     return (
-      <div className="flex min-h-[100dvh] flex-col bg-[var(--bg-app)] text-[var(--text-primary)]">
+      <div className="flex min-h-[100dvh] w-full max-w-full overflow-x-hidden flex-col bg-[var(--bg-app)] text-[var(--text-primary)]">
         <PersonalOnboardingView
           email={authUser?.email}
           onCompleteSetup={async (payload) => {
@@ -293,14 +305,14 @@ export function HarborLearnApp({ skipSplash = false }: HarborLearnAppProps) {
 
   if (!activeLearner) {
     return (
-      <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[var(--bg-app)] text-[var(--text-primary)]">
-        <p className="text-base font-semibold">Loading your personal studio...</p>
+      <div className="flex min-h-[100dvh] w-full max-w-full overflow-x-hidden flex-col items-center justify-center bg-[var(--bg-app)] text-[var(--text-primary)]">
+        <p className="text-base font-semibold">Loading studio...</p>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-[var(--bg-app)] text-[var(--text-primary)]">
+    <div className="flex min-h-[100dvh] w-full max-w-full overflow-x-hidden box-border flex-col bg-[var(--bg-app)] text-[var(--text-primary)]">
       <TopNavBar
         activeLearner={activeLearner}
         currentView={currentView}
@@ -312,7 +324,7 @@ export function HarborLearnApp({ skipSplash = false }: HarborLearnAppProps) {
       />
 
       {currentView === "home" && dailyPlan && (
-        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-12 px-4 py-8 pb-28 md:pb-14 sm:px-6">
+        <main className="mx-auto flex w-full max-w-6xl box-border flex-1 flex-col gap-10 px-4 py-6 pb-28 md:pb-12 sm:px-6">
           <HeroDashboard
             activeLearner={activeLearner}
             cloudConfigured={cloudConfigured}
@@ -329,39 +341,51 @@ export function HarborLearnApp({ skipSplash = false }: HarborLearnAppProps) {
                 id,
                 rate: activeLearner.settings.speechRate,
                 pitch: activeLearner.settings.speechPitch,
+                gender: activeLearner.settings.activeVoiceGender,
               })
             }
           />
 
           <SupportTeamSection
             activeGuideId={activeLearner.settings.activeGuideId}
-            onReadInGuideVoice={handleReadInGuideVoice}
+            onTestGuideVoice={handleTestGuideVoice}
             onAssignFocus={handleAssignFocus}
           />
         </main>
       )}
 
+      {currentView === "games" && (
+        <main className="mx-auto flex w-full max-w-5xl box-border flex-1 flex-col gap-6 px-4 py-6 pb-28 md:pb-12 sm:px-6">
+          <GamesHub
+            learner={activeLearner}
+            onSpeak={(text) =>
+              tts.speak(text, {
+                rate: activeLearner.settings.speechRate,
+                pitch: activeLearner.settings.speechPitch,
+                gender: activeLearner.settings.activeVoiceGender,
+              })
+            }
+            onRecordGameResult={(gameId, score, stars) =>
+              void recordGameResult(activeLearner.id, gameId, score, stars)
+            }
+          />
+        </main>
+      )}
+
       {currentView === "videos" && activeVideoTopic && (
-        <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 pb-28 md:pb-12 sm:px-6">
+        <main className="mx-auto flex w-full max-w-5xl box-border flex-1 flex-col gap-5 px-4 py-6 pb-28 md:pb-12 sm:px-6">
           <div>
-            <span className="inline-block rounded-full bg-[var(--bg-accent-soft)] px-3.5 py-1 text-xs font-bold text-[var(--accent)]">
-              Level {activeLearner.currentLevel} &bull;{" "}
-              {activeLearner.academicSemester}
-            </span>
-            <h1 className="font-editorial mt-2 text-3xl font-semibold text-[var(--text-primary)]">
+            <h1 className="font-editorial text-3xl font-semibold text-[var(--text-primary)]">
               Level {activeLearner.currentLevel}{" "}
               <span className="italic text-[var(--accent)]">Study</span>{" "}
-              Lessons
+              Videos
             </h1>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              Daily verified educational videos tailored to your active level.
-            </p>
           </div>
 
           <div
             className="flex flex-wrap gap-2"
             role="group"
-            aria-label="Choose unlocked topic for study video"
+            aria-label="Choose unlocked topic"
           >
             {unlockedLessons.map((lesson) => {
               const selected = activeVideoTopic.id === lesson.id;
@@ -397,6 +421,7 @@ export function HarborLearnApp({ skipSplash = false }: HarborLearnAppProps) {
               tts.speak(title, {
                 rate: activeLearner.settings.speechRate,
                 pitch: activeLearner.settings.speechPitch,
+                gender: activeLearner.settings.activeVoiceGender,
               })
             }
           />
@@ -461,10 +486,11 @@ export function HarborLearnApp({ skipSplash = false }: HarborLearnAppProps) {
           onUpdate={(patch) => void updateSettings(activeLearner.id, patch)}
           onTestVoice={() =>
             tts.speak(
-              `Hello ${activeLearner.name}. This is your calm reading voice.`,
+              `Hello ${activeLearner.name}. Calm voice active.`,
               {
                 rate: activeLearner.settings.speechRate,
                 pitch: activeLearner.settings.speechPitch,
+                gender: activeLearner.settings.activeVoiceGender,
               }
             )
           }
@@ -484,6 +510,7 @@ export function HarborLearnApp({ skipSplash = false }: HarborLearnAppProps) {
             tts.speak(msg, {
               rate: activeLearner.settings.speechRate,
               pitch: activeLearner.settings.speechPitch,
+              gender: activeLearner.settings.activeVoiceGender,
             })
           }
           onContinue={() => {

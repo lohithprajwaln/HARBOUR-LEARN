@@ -1,6 +1,7 @@
 import {
   DEFAULT_ACCESSIBILITY_SETTINGS,
   type AccessibilitySettings,
+  type GameStatsState,
   type LearnerProfile,
   type LearnerStoreState,
   type ModuleId,
@@ -8,6 +9,18 @@ import {
 import { buildSemesterQueue } from "@/services/curriculum/queueEngine";
 import { getLevelTitle } from "@/services/curriculum/progressionEngine";
 import { MEDIA_PHOTOS } from "./media";
+
+export function createEmptyGameStats(): GameStatsState {
+  return {
+    totalStars: 0,
+    games: {
+      "emotion-match": { bestScore: 0, completions: 0, stars: 0 },
+      "money-basket": { bestScore: 0, completions: 0, stars: 0 },
+      "breathing-bubbles": { bestScore: 0, completions: 0, stars: 0 },
+      "routine-sequencer": { bestScore: 0, completions: 0, stars: 0 },
+    },
+  };
+}
 
 export function createInitialPersonalLearner(input: {
   id?: string;
@@ -65,6 +78,7 @@ export function createInitialPersonalLearner(input: {
       currentLevel,
       currentSemester
     ),
+    gameStats: createEmptyGameStats(),
     unlockedMilestones: [],
     dailyStreak: 1,
     focusMinutesToday: 0,

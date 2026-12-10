@@ -41,6 +41,23 @@ export interface LevelUpEvent {
   isSemesterAdvance: boolean;
 }
 
+export type GameId =
+  | "emotion-match"
+  | "money-basket"
+  | "breathing-bubbles"
+  | "routine-sequencer";
+
+export interface GameScoreEntry {
+  bestScore: number;
+  completions: number;
+  stars: number;
+}
+
+export interface GameStatsState {
+  totalStars: number;
+  games: Record<GameId, GameScoreEntry>;
+}
+
 export type AvatarTone = "sage" | "sky" | "amber" | "lavender";
 
 export interface LearnerProfile {
@@ -62,6 +79,7 @@ export interface LearnerProfile {
   pinnedVideoIds: string[];
   hiddenVideoIds: string[];
   semesterQueue: SemesterQueueState;
+  gameStats: GameStatsState;
   unlockedMilestones: string[];
   dailyStreak: number;
   focusMinutesToday: number;

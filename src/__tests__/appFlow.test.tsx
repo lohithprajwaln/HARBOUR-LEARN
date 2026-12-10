@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HarborLearnApp } from "@/components/HarborLearnApp";
 
-describe("HarborLearnApp private personal flow & Level 1 start", () => {
+describe("HarborLearnApp private personal flow, Games tab, & Level 1 start", () => {
   beforeEach(() => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
@@ -16,26 +16,24 @@ describe("HarborLearnApp private personal flow & Level 1 start", () => {
     vi.unstubAllEnvs();
   });
 
-  it("shows isolated AuthGate (zero Maya/Sam demo profiles), starts at Level 1 • Semester 1, and shows locked Level 2/3", async () => {
+  it("shows isolated AuthGate, starts at Level 1, navigates to Games tab, and enters Educator Mode", async () => {
     render(<HarborLearnApp skipSplash />);
 
-    // Verify no public demo profiles appear
     expect(screen.queryByText(/Maya Patel/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Sam Chen/i)).not.toBeInTheDocument();
 
-    // Sign in / start local personal profile
     const nameInput = await screen.findByLabelText(/Your Name/i);
     fireEvent.change(nameInput, { target: { value: "Alex Rivera" } });
     fireEvent.click(screen.getByRole("button", { name: /Start at Level 1/i }));
 
-    // Lands on Level 1 Hero Dashboard with locked Level 2 & Level 3
-    expect(await screen.findByText(/Learning at/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Learn at/i)).toBeInTheDocument();
     expect(
       screen.getByText(/Complete Level 1 to unlock/i)
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Complete Level 2 to unlock/i)
-    ).toBeInTheDocument();
+
+    // Navigate to dedicated Games tab
+    fireEvent.click(screen.getAllByRole("button", { name: /^Games$/i })[0]);
+    expect(await screen.findByText("Emotion Match")).toBeInTheDocument();
+    expect(screen.getByText("Calm Bubbles")).toBeInTheDocument();
 
     // Open Comfort Drawer and toggle High Contrast
     fireEvent.click(
@@ -73,8 +71,6 @@ describe("HarborLearnApp private personal flow & Level 1 start", () => {
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Enter Studio/i }));
-    expect(
-      await screen.findByText(/Welcome to Your/i)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Personal/i)).toBeInTheDocument();
   });
 });

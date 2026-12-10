@@ -128,6 +128,7 @@ export interface SupportGuide {
   experience: string;
   specialtyModule: ModuleId;
   photoUrl: string;
+  voiceGender: "female" | "male";
   voiceRate: number;
   voicePitch: number;
   sampleGreeting: string;

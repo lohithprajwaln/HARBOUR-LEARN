@@ -13,6 +13,7 @@ function createMockTts(): UseTextToSpeechResult {
     isSpeaking: false,
     activeSpokenId: null,
     statusNote: null,
+    availableVoicesCount: 2,
     speak: vi.fn(),
     stop: vi.fn(),
   };
